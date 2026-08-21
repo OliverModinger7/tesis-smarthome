@@ -13,6 +13,7 @@ tesis-smarthome/
 ├── docker-compose.yml       # orquestación de todos los servicios
 ├── .env.example             # variables de entorno esperadas (copiar a .env)
 ├── grafana/provisioning/    # datasources + dashboard de Grafana (por archivo)
+├── homeassistant/config/    # configuración de Home Assistant (ver nota abajo)
 └── ml_service/
     ├── simulacion.py        # modelo de rutina humana (picos de actividad por horario)
     ├── generar_historico.py # genera un histórico de datos simulados (batch)
@@ -39,10 +40,22 @@ tesis-smarthome/
 | `entrenador` | contenedor donde corre `entrenamiento.py` (disparado por Jenkins, ver abajo) |
 
 > Este repo versiona la configuración (infraestructura como código). Los
-> directorios de datos/estado del despliegue real (`homeassistant/config`,
-> `pgdata/`, volúmenes de InfluxDB/Grafana) **no** están acá: son específicos
-> de la máquina donde corre el stack y contienen credenciales/datos
-> personales.
+> directorios de datos/estado del despliegue real (`pgdata/`, volúmenes de
+> InfluxDB/Grafana) **no** están acá: son específicos de la máquina donde
+> corre el stack y contienen credenciales/datos personales.
+
+## Configuración de Home Assistant
+
+`homeassistant/config/` incluye `configuration.yaml`, `automations.yaml`,
+`scripts.yaml`, `scenes.yaml`, `blueprints/` y `themes/`.
+
+**A propósito NO están versionados** (ver `.gitignore`):
+- `secrets.yaml` — credenciales reales (token de InfluxDB, password de
+  Postgres). Copiar `secrets.yaml.example` como `secrets.yaml` y completar.
+- `.storage/` y `.cloud/` — tokens de autenticación internos de HA / Nabu Casa.
+- `home-assistant_v2.db*` y `*.log*` — base de datos y logs, no son config.
+- `custom_components/` y `www/` — código de terceros instalado vía HACS
+  (~52 MB), se reinstala solo desde HACS, no es código propio del proyecto.
 
 ## Uso
 

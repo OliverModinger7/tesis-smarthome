@@ -1,0 +1,45 @@
+
+# Loads default set of integrations. Do not remove.
+default_config:
+
+# Load frontend themes from the themes folder
+frontend:
+  themes: !include_dir_merge_named themes
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml
+
+
+
+recorder:
+  db_url: !secret postgres_db_url
+  include:
+    domains:
+      - light
+      - switch
+      - binary_sensor
+  commit_interval: 30
+  auto_purge: true
+  purge_keep_days: 365
+
+influxdb:
+  api_version: 2
+  host: 192.168.100.122
+  port: 8086
+  ssl: false
+  verify_ssl: false
+  bucket: homeassistant_db
+  organization: "mi_home_assistant"
+  token: !secret influxdb_token
+  include:
+    domains:
+      - light
+      - switch
+      - binary_sensor
+      - sensor
+  exclude:
+    entity_globs:
+      - sensor.processor_*
+      - sensor.memory_*
+      - sensor.last_boot

@@ -1,6 +1,15 @@
 # secretos / config local
 .env
 *.env.local
+homeassistant/config/secrets.yaml
+homeassistant/config/.storage/
+homeassistant/config/.cloud/
+homeassistant/config/*.db
+homeassistant/config/*.db-*
+homeassistant/config/*.log*
+homeassistant/config/deps/
+homeassistant/config/custom_components/
+homeassistant/config/www/
 
 # python
 __pycache__/
