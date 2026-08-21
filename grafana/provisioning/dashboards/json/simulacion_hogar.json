@@ -1,0 +1,139 @@
+{
+  "id": null,
+  "uid": "simulacion-hogar",
+  "title": "Smart Home - Simulacion",
+  "tags": ["tesis", "simulacion", "smart-home"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 2,
+  "refresh": "1m",
+  "time": { "from": "now-2d", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Temperatura",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "influxdb", "uid": "influxdb-simulacion" },
+      "fieldConfig": {
+        "defaults": { "unit": "celsius", "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 10 } },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "influxdb", "uid": "influxdb-simulacion" },
+          "query": "from(bucket: \"simulacion_db\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"sensor.temperatura_sala\" or r._measurement == \"sensor.temperatura_dormitorio\")\n  |> filter(fn: (r) => r._field == \"value\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Luminosidad",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "influxdb", "uid": "influxdb-simulacion" },
+      "fieldConfig": {
+        "defaults": { "unit": "lux", "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 10 } },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "influxdb", "uid": "influxdb-simulacion" },
+          "query": "from(bucket: \"simulacion_db\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"sensor.luminosidad_exterior\" or r._measurement == \"sensor.luminosidad_sala\")\n  |> filter(fn: (r) => r._field == \"value\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Movimiento por habitacion",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "datasource": { "type": "influxdb", "uid": "influxdb-simulacion" },
+      "fieldConfig": {
+        "defaults": { "min": 0, "max": 1, "custom": { "drawStyle": "line", "lineInterpolation": "stepAfter", "lineWidth": 2, "fillOpacity": 15 } },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "influxdb", "uid": "influxdb-simulacion" },
+          "query": "from(bucket: \"simulacion_db\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement =~ /^binary_sensor.movimiento_/)\n  |> filter(fn: (r) => r._field == \"value\")"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Estado de luces (target simulado)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "datasource": { "type": "influxdb", "uid": "influxdb-simulacion" },
+      "fieldConfig": {
+        "defaults": { "min": 0, "max": 1, "custom": { "drawStyle": "line", "lineInterpolation": "stepAfter", "lineWidth": 2, "fillOpacity": 15 } },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "influxdb", "uid": "influxdb-simulacion" },
+          "query": "from(bucket: \"simulacion_db\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"light.luz_dormitorio\" or r._measurement == \"light.luz_cocina\")\n  |> filter(fn: (r) => r._field == \"value\")"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Estado de calefaccion (target simulado)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "datasource": { "type": "influxdb", "uid": "influxdb-simulacion" },
+      "fieldConfig": {
+        "defaults": { "min": 0, "max": 1, "custom": { "drawStyle": "line", "lineInterpolation": "stepAfter", "lineWidth": 2, "fillOpacity": 15 } },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "influxdb", "uid": "influxdb-simulacion" },
+          "query": "from(bucket: \"simulacion_db\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"switch.calefaccion_sala\" or r._measurement == \"switch.calefaccion_dormitorio\")\n  |> filter(fn: (r) => r._field == \"value\")"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Luces reales (WiZ) - bucket homeassistant_db",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "datasource": { "type": "influxdb", "uid": "influxdb-real" },
+      "fieldConfig": {
+        "defaults": { "min": 0, "max": 1, "custom": { "drawStyle": "line", "lineInterpolation": "stepAfter", "lineWidth": 2, "fillOpacity": 15 } },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "influxdb", "uid": "influxdb-real" },
+          "query": "from(bucket: \"homeassistant_db\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement =~ /^light.wiz_rgbw_tunable_/)\n  |> filter(fn: (r) => r._field == \"value\")"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Metricas de entrenamiento por ciclo (accuracy / f1)",
+      "type": "timeseries",
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 24 },
+      "datasource": { "type": "influxdb", "uid": "influxdb-simulacion" },
+      "fieldConfig": {
+        "defaults": { "min": 0, "max": 1, "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 0, "pointSize": 6, "showPoints": "always" } },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "influxdb", "uid": "influxdb-simulacion" },
+          "query": "from(bucket: \"simulacion_db\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"ml_metrics\")\n  |> filter(fn: (r) => r._field == \"accuracy\" or r._field == \"f1\")"
+        }
+      ]
+    }
+  ]
+}

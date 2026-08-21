@@ -1,0 +1,140 @@
+version: '3.7'
+
+services:
+  homeassistant:
+    container_name: homeassistant
+    image: "ghcr.io/home-assistant/home-assistant:stable"
+    volumes:
+      - ./homeassistant/config:/config
+      - /etc/localtime:/etc/localtime:ro
+      - /run/dbus:/run/dbus:ro
+    restart: unless-stopped
+    privileged: true
+    network_mode: host
+
+  mosquitto:
+    container_name: mosquitto
+    image: eclipse-mosquitto:2
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config
+      - ./mosquitto/data:/mosquitto/data
+      - ./mosquitto/log:/mosquitto/log
+    restart: unless-stopped
+
+  postgres:
+    container_name: postgres
+    image: postgres:15
+    volumes:
+      - ./pgdata:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+
+  influxdb:
+    container_name: influxdb
+    image: influxdb:2.7
+    restart: unless-stopped
+    ports:
+      - "8086:8086"
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: ${INFLUXDB_ADMIN_USERNAME}
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUXDB_ADMIN_PASSWORD}
+      DOCKER_INFLUXDB_INIT_ORG: ${INFLUXDB_ORG}
+      DOCKER_INFLUXDB_INIT_BUCKET: ${INFLUXDB_BUCKET_REAL}
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUXDB_TOKEN}
+      DOCKER_INFLUXDB_INIT_RETENTION: 30d
+
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+      - influxdb_config:/etc/influxdb2
+
+  grafana:
+    container_name: grafana
+    image: grafana/grafana-oss:latest
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      INFLUXDB_URL: ${INFLUXDB_URL}
+      INFLUXDB_ORG: ${INFLUXDB_ORG}
+      INFLUXDB_TOKEN: ${INFLUXDB_TOKEN}
+      INFLUXDB_BUCKET_SIM: ${INFLUXDB_BUCKET_SIM}
+      INFLUXDB_BUCKET_REAL: ${INFLUXDB_BUCKET_REAL}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - influxdb
+
+  ml_service:
+    build: ./ml_service
+    container_name: core_ia
+    volumes:
+      - ./ml_service:/app
+    ports:
+      - "5000:5000"
+    command: ["python", "api.py"]
+    restart: unless-stopped
+    environment:
+      - INFLUXDB_URL=${INFLUXDB_URL}
+      - INFLUXDB_TOKEN=${INFLUXDB_TOKEN}
+      - INFLUXDB_ORG=${INFLUXDB_ORG}
+      - INFLUXDB_BUCKET_REAL=${INFLUXDB_BUCKET_REAL}
+      - INFLUXDB_BUCKET_SIM=${INFLUXDB_BUCKET_SIM}
+    depends_on:
+      - influxdb
+      - postgres
+      - mosquitto
+
+  simulador:
+    build: ./ml_service
+    container_name: simulador_hogar
+    volumes:
+      - ./ml_service:/app
+    command: ["python", "simulador_vivo.py"]
+    restart: unless-stopped
+    environment:
+      - INFLUXDB_URL=${INFLUXDB_URL}
+      - INFLUXDB_TOKEN=${INFLUXDB_TOKEN}
+      - INFLUXDB_ORG=${INFLUXDB_ORG}
+      - INFLUXDB_BUCKET_SIM=${INFLUXDB_BUCKET_SIM}
+    depends_on:
+      - influxdb
+
+  entrenador:
+    build: ./ml_service
+    container_name: entrenador_hogar
+    volumes:
+      - ./ml_service:/app
+    # el reentrenamiento ya no lo dispara este proceso: lo dispara el job de
+    # Jenkins "reentrenamiento-semanal-hogar" (cron semanal) via
+    # "docker exec entrenador_hogar python entrenamiento.py". Este contenedor
+    # solo se queda arriba para que ese exec tenga donde correr.
+    command: ["tail", "-f", "/dev/null"]
+    restart: unless-stopped
+    environment:
+      - INFLUXDB_URL=${INFLUXDB_URL}
+      - INFLUXDB_TOKEN=${INFLUXDB_TOKEN}
+      - INFLUXDB_ORG=${INFLUXDB_ORG}
+      - INFLUXDB_BUCKET_SIM=${INFLUXDB_BUCKET_SIM}
+    depends_on:
+      - influxdb
+volumes:
+  homeassistant_config:
+  mosquitto_config:
+  mosquitto_data:
+  mosquitto_log:
+  postgres_data:
+  influxdb_data:
+  influxdb_config:
+  grafana_data:

@@ -1,0 +1,27 @@
+# secretos / config local
+.env
+*.env.local
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# artefactos generados (modelos entrenados, no son codigo fuente)
+ml_service/modelos_entrenados/
+*.pkl
+
+# datos/volúmenes de los servicios (viven solo en la maquina de despliegue)
+pgdata/
+influxdb_data/
+grafana_data/
+
+# csv / salidas de analisis puntuales
+*.csv
+
+# editores / SO
+.vscode/
+.idea/
+.DS_Store
